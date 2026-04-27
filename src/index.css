@@ -1,0 +1,43 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  
+  --color-glass-5: rgba(255, 255, 255, 0.05);
+  --color-glass-10: rgba(255, 255, 255, 0.1);
+  --color-glass-20: rgba(255, 255, 255, 0.2);
+  --color-emerald-500: #10b981;
+  --color-emerald-400: #34d399;
+}
+
+@layer base {
+  body {
+    @apply antialiased bg-[#0f172a] text-white selection:bg-blue-500/30;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+.frosted-card {
+  @apply bg-white/10 border border-white/20 backdrop-blur-2xl rounded-[2.5rem] shadow-xl;
+}
+
+.mesh-gradient {
+  background: radial-gradient(at 0% 0%, rgba(37, 99, 235, 0.2) 0, transparent 50%),
+              radial-gradient(at 100% 100%, rgba(147, 51, 234, 0.3) 0, transparent 50%),
+              radial-gradient(at 50% 50%, rgba(236, 72, 153, 0.1) 0, transparent 50%);
+}
+
+.color-blind-mode {
+  filter: saturate(1.4) contrast(1.1);
+}
+
+.color-blind-mode .bg-emerald-500 {
+  background-color: #0d9488; /* Teal-like for better visibility */
+}
+
+.color-blind-mode .text-emerald-400 {
+  color: #2dd4bf;
+}
+
+

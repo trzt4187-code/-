@@ -1,0 +1,105 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "User account information including roles and balance.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "role": { "type": "string", "enum": ["user", "driver", "admin"] },
+        "balance": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "name", "email", "role"]
+    },
+    "ParkingSpot": {
+      "title": "Parking Spot",
+      "description": "Information about a specific parking space.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "location": { "type": "string" },
+        "status": { "type": "string", "enum": ["available", "booked", "occupied"] },
+        "isShared": { "type": "boolean" },
+        "pricePerHour": { "type": "number" },
+        "currentBookingId": { "type": "string" },
+        "type": { "type": "string" }
+      },
+      "required": ["location", "status", "pricePerHour"]
+    },
+    "Booking": {
+      "title": "Booking",
+      "description": "Parking reservation details.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "spotId": { "type": "string" },
+        "spotLocation": { "type": "string" },
+        "startTime": { "type": "string", "format": "date-time" },
+        "endTime": { "type": "string", "format": "date-time" },
+        "status": { "type": "string", "enum": ["active", "completed", "cancelled", "violated"] },
+        "totalFee": { "type": "number" },
+        "isShared": { "type": "boolean" },
+        "subscriptionType": { "type": "string", "enum": ["hourly", "weekly", "monthly"] },
+        "hours": { "type": "number" },
+        "shareRequestedBy": { "type": "string" },
+        "shareStatus": { "type": "string", "enum": ["none", "requested", "approved", "rejected"] }
+      }
+    },
+    "Violation": {
+      "title": "Violation",
+      "description": "Report of a parking duration violation.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "bookingId": { "type": "string" },
+        "spotLocation": { "type": "string" },
+        "description": { "type": "string" },
+        "fineAmount": { "type": "number" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "status": { "type": "string", "enum": ["pending", "paid"] }
+      }
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "In-app notifications for users.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "type": { "type": "string", "enum": ["booking", "cancellation", "violation"] },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "isRead": { "type": "boolean" },
+        "relatedId": { "type": "string" }
+      }
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profiles"
+    },
+    "/parkingSpots/{spotId}": {
+      "schema": "ParkingSpot",
+      "description": "Parking spots management"
+    },
+    "/bookings/{bookingId}": {
+      "schema": "Booking",
+      "description": "Reservations data"
+    },
+    "/violations/{violationId}": {
+      "schema": "Violation",
+      "description": "User violations"
+    },
+    "/notifications/{notifId}": {
+      "schema": "Notification",
+      "description": "User notifications"
+    }
+  }
+}

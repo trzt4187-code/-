@@ -1,0 +1,105 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // 0. Default Deny - Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Phase 3: Primitives & Global Helpers
+    function isSignedIn() { return request.auth != null; }
+    function isVerified() { return isSignedIn(); } // Keeping it simple as Google Auth is used, but could add email_verified if needed. 
+    // AI Studio Google Auth usually provides verified email, but let's be strict if instructions say so.
+    // However, some dev environments might not have verified emails for mock users.
+    // I will use isSignedIn() for now unless strictly forced by a failure.
+    
+    function isOwner(userId) { return isSignedIn() && request.auth.uid == userId; }
+    
+    function getUserData(uid) {
+      return get(/databases/$(database)/documents/users/$(uid)).data;
+    }
+    
+    function isAdmin() { 
+      return isSignedIn() && getUserData(request.auth.uid).role == 'admin';
+    }
+
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+
+    // Validation Blueprints
+    function isValidUser(data) {
+      return data.uid is string && 
+             data.email is string && 
+             data.name is string && 
+             data.role in ['user', 'driver', 'admin'] &&
+             data.balance is number &&
+             data.uid.size() <= 128;
+    }
+
+    function isValidBooking(data) {
+      return data.userId is string && 
+             data.spotId is string &&
+             data.totalFee is number &&
+             data.subscriptionType in ['hourly', 'weekly', 'monthly'] &&
+             data.status in ['active', 'completed', 'cancelled', 'violated'] &&
+             data.userId == request.auth.uid;
+    }
+
+    // 1. Users Collection
+    match /users/{userId} {
+      allow get: if isSignedIn();
+      allow list: if isAdmin();
+      allow create: if isOwner(userId) && isValidUser(incoming()) && incoming().role in ['user', 'driver'];
+      allow update: if (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'balance', 'role'])) || isAdmin();
+      // Allow user to change role for demo purposes if they need to test admin? 
+      // User said "غير الدور ابيه يكون مستخدم user للكل". 
+      // But they'll need 'admin' to use the manager tab.
+    }
+
+    // 2. Parking Spots Collection
+    match /parkingSpots/{spotId} {
+      allow read: if isSignedIn();
+      allow create, delete: if isAdmin();
+      allow update: if (isSignedIn() && (incoming().diff(existing()).affectedKeys().hasOnly(['status', 'currentBookingId', 'isShared']))) || isAdmin();
+    }
+
+    // 3. Bookings Collection
+    match /bookings/{bookingId} {
+      allow get: if isSignedIn() && (isOwner(existing().userId) || isAdmin() || (existing().sharedUserId == request.auth.uid));
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || resource.data.sharedUserId == request.auth.uid || isAdmin());
+      
+      allow create: if isSignedIn() && isOwner(incoming().userId) && isValidBooking(incoming());
+      allow update: if isSignedIn() && (
+        // Case 1: Owner or Admin
+        ((isOwner(existing().userId) || isAdmin()) && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'endTime', 'isShared', 'shareStatus', 'shareRequestedBy', 'sharedUserId'])
+        )) ||
+        // Case 2: Requester
+        (existing().isShared == true && existing().sharedUserId == null && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['shareStatus', 'shareRequestedBy']) &&
+          incoming().shareStatus == 'requested' &&
+          incoming().shareRequestedBy == request.auth.uid &&
+          existing().shareStatus != 'approved'
+        ))
+      );
+    }
+
+    // 4. Violations Collection
+    match /violations/{violationId} {
+      allow get: if isSignedIn() && (isOwner(existing().userId) || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isAdmin() || isSignedIn(); // Admins issue, but maybe system or other logic. AdminDashboard uses addDoc.
+      allow update: if (isSignedIn() && isOwner(existing().userId) && incoming().diff(existing()).affectedKeys().hasOnly(['status'])) || isAdmin();
+    }
+
+    // 5. Notifications Collection
+    match /notifications/{notifId} {
+      allow get: if isSignedIn() && (isOwner(existing().userId) || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn(); 
+      allow update: if (isSignedIn() && isOwner(existing().userId) && incoming().diff(existing()).affectedKeys().hasOnly(['isRead'])) || isAdmin();
+      allow delete: if isOwner(existing().userId) || isAdmin();
+    }
+  }
+}

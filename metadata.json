@@ -1,0 +1,12 @@
+{
+  "name": "Smart Park (SPMS)",
+  "description": "A smart solution for parking management allowing real-time booking, spot sharing, and admin monitoring.",
+  "requestFramePermissions": [
+    "geolocation"
+  ],
+  "majorCapabilities": [
+    "Real-time Data",
+    "Secure Authentication",
+    "Payment Simulation"
+  ]
+}
